@@ -104,7 +104,9 @@
   function text() { return st.editor ? st.editor.getValue() : $('#se-text').val(); }
 
   function stash() {
-    if (st && st.cur !== null) st.buffers[st.files[st.cur].path].text = text();
+    // A tab whose read is still pending, or failed, has no buffer: nothing to keep.
+    var b = st && st.cur !== null && st.buffers[st.files[st.cur].path];
+    if (b) b.text = text();
   }
 
   function show(i) {
@@ -113,6 +115,7 @@
     var f = st.files[i];
     $('.se-tab').removeClass('on').eq(i).addClass('on');
     var b = st.buffers[f.path];
+    $('#se-save,#se-apply,#se-build').prop('disabled', true); // until this tab has loaded
     var done = function () {
       b = st.buffers[f.path];
       if (st.editor) {
@@ -127,10 +130,16 @@
       $('#se-save,#se-apply,#se-build').prop('disabled', !!b.info.readonly);
     };
     if (b) return done();
+    var mine = st;
     post({ action: 'read', project: st.project, path: f.path }).then(function (r) {
+      if (st !== mine) return; // editor closed or reopened meanwhile
       st.buffers[f.path] = { text: r.content, orig: r.content, rev: r.rev, info: r };
-      done();
-    }, function (e) { msg(e.error, true); });
+      if (st.cur === i) done(); // the user may have moved to another tab while this loaded
+    }, function (e) {
+      if (st !== mine || st.cur !== i) return;
+      if (st.editor) { st.editor.setValue('', -1); st.editor.setReadOnly(true); } else $('#se-text').val('').prop('readonly', true);
+      msg('Could not open ' + f.path + ': ' + (e.error || 'unknown error') + '. Press Reload to try again.', true);
+    });
   }
 
   // Drop this file's buffer and read it again from disk.
@@ -150,6 +159,7 @@
     if (f.git) bits.push('<span class="se-git">git ' + esc(f.git.branch) + ' in ' + esc(f.git.root) + (f.git.dirty ? ', <b>uncommitted changes</b>' : ', clean') + '</span>');
     if (f.readonly) bits.push('<span class="se-ro">read-only: ' + esc(f.readonly) + '</span>');
     else if (f.outside && !f.git) bits.push('<span class="se-warn">outside the stack folder</span>');
+    if (f.real && f.real !== f.path) bits.push('<span class="se-warn">symlink to <code>' + esc(f.real) + '</code>, which is what gets saved</span>');
     $('#se-meta').html(bits.join(' · '));
   }
 
@@ -159,14 +169,21 @@
     if (!st) return;
     stash();
     var f = st.files[st.cur], b = st.buffers[f.path];
+    if (!b) return msg('This file has not loaded; press Reload.', true);
+    if (apply) {
+      // Apply runs compose on what is on disk, so every other tab must be saved first.
+      var others = unsaved().filter(function (p) { return p !== f.path; });
+      if (others.length) return msg('Unsaved changes in ' + others.map(function (p) { return p.split('/').pop(); }).join(', ') + '. Save those tabs first, so Apply uses them.', true);
+    }
     var changed = b.text !== b.orig || !f.exists;
     var then = function () { if (apply) runApply(build); };
     if (!changed) { if (!apply) msg('No changes to save.'); return then(); }
     msg('Saving…');
-    post({ action: 'save', project: st.project, path: f.path, content: b.text, rev: b.rev }).then(function (r) {
-      b.rev = r.rev; b.orig = b.text; f.exists = b.info.exists = true;
+    var sent = b.text; // typing can go on while the save is in flight; only this text is saved
+    post({ action: 'save', project: st.project, path: f.path, content: sent, rev: b.rev }).then(function (r) {
+      b.rev = r.rev; b.orig = sent; f.exists = b.info.exists = true;
       b.info.git = r.git;
-      meta(b.info);
+      if (st && st.files[st.cur] === f) meta(b.info);
       msg('Saved ' + f.path + (r.backup ? '. Previous version: ' + r.backup : '.'));
       then();
     }, function (e) { msg(e.error + (e.detail ? '\n' + e.detail : ''), true); });
@@ -185,6 +202,9 @@
           $('#se-actions button').prop('disabled', false);
           msg(r.exit === 0 ? 'Applied: the stack is up to date.' : 'docker compose exited ' + r.exit + '; see the log.', r.exit !== 0);
           if (typeof window.loadlist === 'function') try { window.loadlist(); } catch (e) { /* Docker tab refresh is best effort */ }
+        }, function (e) {
+          $('#se-actions button').prop('disabled', false);
+          msg('Lost track of the apply: ' + (e.error || 'unknown error') + '. It may still be running; check the Docker tab.', true);
         });
       };
       tick();
