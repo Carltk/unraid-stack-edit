@@ -1,10 +1,12 @@
-// Build dist/stack.edit.plg: one self-contained Unraid plugin file with every source file inline.
+// Build stack.edit.plg: one self-contained Unraid plugin file with every source file inline.
 // Usage: bun build.ts [version]   (default: today's date as YYYY.MM.DD)
-// Install on a server: plugin install /boot/config/plugins/stack.edit.plg
-import { readdirSync, statSync, readFileSync, mkdirSync, writeFileSync } from "node:fs";
+// The .plg at the repo root is what Unraid installs and checks for updates (pluginURL), so a
+// release is: bump the version, add a CHANGES.md entry, build, commit, push.
+import { readdirSync, statSync, readFileSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 
 const NAME = "stack.edit";
+const REPO = "Carltk/unraid-stack-edit";
 const root = import.meta.dir;
 const src = join(root, "src");
 const version = process.argv[2] ?? new Date().toISOString().slice(0, 10).replaceAll("-", ".");
@@ -29,12 +31,15 @@ const plg = `<?xml version='1.0' standalone='yes'?>
 <!ENTITY name    "${NAME}">
 <!ENTITY author  "Carltk">
 <!ENTITY version "${version}">
+<!ENTITY github  "${REPO}">
+<!ENTITY pluginURL "https://raw.githubusercontent.com/&github;/main/&name;.plg">
 ]>
 <!-- Stack Edit: "Edit Stack" in the Docker container menu for every Docker Compose container.
      Edits the stack's compose files, .env, env_file files and Dockerfiles in place, validated by
      docker compose before saving, with backups in /boot/config/plugins/&name;/backups.
      Patches no Unraid file: it wraps the menu function at runtime. Built by build.ts. -->
-<PLUGIN name="&name;" author="&author;" version="&version;" min="7.0.0" icon="pencil-square-o">
+<PLUGIN name="&name;" author="&author;" version="&version;" min="7.0.0" icon="pencil-square-o"
+        pluginURL="&pluginURL;" support="https://github.com/&github;/issues" launch="Docker">
 
 <CHANGES>
 ${changes.replaceAll("&", "&amp;").replaceAll("<", "&lt;")}
@@ -69,6 +74,5 @@ echo "Stack Edit removed. Backups kept in /boot/config/plugins/&name;/backups."
 </PLUGIN>
 `;
 
-mkdirSync(join(root, "dist"), { recursive: true });
-writeFileSync(join(root, "dist", `${NAME}.plg`), plg);
-console.log(`dist/${NAME}.plg ${version}: ${files.length} files, ${plg.length} bytes`);
+writeFileSync(join(root, `${NAME}.plg`), plg);
+console.log(`${NAME}.plg ${version}: ${files.length} files, ${plg.length} bytes`);

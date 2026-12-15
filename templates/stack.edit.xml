@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Plugin>
+  <Name>Stack Edit</Name>
+  <PluginURL>https://raw.githubusercontent.com/Carltk/unraid-stack-edit/main/stack.edit.plg</PluginURL>
+  <Support>https://github.com/Carltk/unraid-stack-edit/issues</Support>
+  <Project>https://github.com/Carltk/unraid-stack-edit</Project>
+  <Icon>https://raw.githubusercontent.com/Carltk/unraid-stack-edit/main/docs/icon.png</Icon>
+  <Overview>Adds "Edit Stack" to the container menu (Docker tab and Dashboard) of every Docker Compose container. Edit the stack's compose file, .env, env_file files and Dockerfile in a tabbed editor; saves are validated with docker compose config, backed up, and refused if the file changed on disk. Save &amp; Apply runs docker compose up -d with live output. Works with Compose Manager stacks and stacks started by hand. Patches no Unraid file.</Overview>
+  <Category>Tools:Utilities</Category>
+  <MinVer>7.0.0</MinVer>
+</Plugin>

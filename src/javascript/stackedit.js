@@ -10,11 +10,12 @@
   var API = '/plugins/stack.edit/include/api.php';
   var stackOf = null; // container name -> compose project
 
-  function post(data) {
+  function post(data, timeoutMs) {
     data.csrf_token = window.csrf_token;
-    return $.ajax({ url: API, type: 'POST', data: data, dataType: 'json' }).then(
+    return $.ajax({ url: API, type: 'POST', data: data, dataType: 'json', timeout: timeoutMs || 120000 }).then(
       function (r) { return r; },
-      function (x) {
+      function (x, status) {
+        if (status === 'timeout') return $.Deferred().reject({ error: 'the server did not answer in time', timeout: true });
         var r = x.responseJSON || {};
         return $.Deferred().reject(r.error ? r : { error: 'HTTP ' + x.status + ' ' + (x.responseText || '').slice(0, 200) });
       });
@@ -193,9 +194,11 @@
     var $log = $('#se-log').prop('hidden', false).text('Starting…');
     $('#se-actions button').prop('disabled', true);
     post({ action: 'apply', project: st.project, build: build ? '1' : '0' }).then(function () {
+      var misses = 0;
       var tick = function () {
         if (!st) return;
-        post({ action: 'log', project: st.project }).then(function (r) {
+        post({ action: 'log', project: st.project }, 10000).then(function (r) {
+          misses = 0;
           $log.text(r.log);
           $log.scrollTop($log[0].scrollHeight);
           if (!r.done) return setTimeout(tick, 1000);
@@ -203,6 +206,7 @@
           msg(r.exit === 0 ? 'Applied: the stack is up to date.' : 'docker compose exited ' + r.exit + '; see the log.', r.exit !== 0);
           if (typeof window.loadlist === 'function') try { window.loadlist(); } catch (e) { /* Docker tab refresh is best effort */ }
         }, function (e) {
+          if (++misses < 6) return setTimeout(tick, 2000); // a slow or lost poll is retried
           $('#se-actions button').prop('disabled', false);
           msg('Lost track of the apply: ' + (e.error || 'unknown error') + '. It may still be running; check the Docker tab.', true);
         });

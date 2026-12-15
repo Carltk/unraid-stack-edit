@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CommunityApplications>
+  <Profile>Stack Edit adds an Edit Stack item to the Docker container menu for every Docker Compose container, so a stack's compose file, .env, env files and Dockerfile can be edited, validated and applied without a shell. Support and bug reports: GitHub issues.</Profile>
+  <Icon>https://raw.githubusercontent.com/Carltk/unraid-stack-edit/main/docs/icon.png</Icon>
+  <WebPage>https://github.com/Carltk/unraid-stack-edit</WebPage>
+</CommunityApplications>

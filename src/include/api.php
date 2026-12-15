@@ -411,7 +411,9 @@ switch ($action) {
   }
 
   case 'log': {
-    project($name);
+    // Polled every second while an apply runs, so it only checks the name: the log path is
+    // derived from it, and scanning every container per poll made each request take seconds.
+    if (!preg_match(NAME_RE, $name)) fail('not a compose project name', 400);
     $log = logPath($name);
     $t = is_file($log) && !is_link($log) ? (string)file_get_contents($log) : '';
     preg_match('/\[exit (\d+)\]\s*$/', $t, $m);
