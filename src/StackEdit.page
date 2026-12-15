@@ -1,0 +1,13 @@
+Menu="Buttons:199"
+Link="nav-user"
+---
+<?php
+/* Stack Edit: adds "Edit Stack" to the container menu of every Docker Compose container.
+ * A Buttons page with a Link draws no button; Unraid includes this on every page, and the
+ * script only acts where the Docker menu function exists (Docker tab, Dashboard).
+ */
+$seRoot = '/usr/local/emhttp/plugins/stack.edit';
+$seVer = @filemtime("$seRoot/javascript/stackedit.js") ?: 0;
+?>
+<link rel="stylesheet" href="/plugins/stack.edit/styles/stackedit.css?v=<?=$seVer?>">
+<script src="/plugins/stack.edit/javascript/stackedit.js?v=<?=$seVer?>"></script>
