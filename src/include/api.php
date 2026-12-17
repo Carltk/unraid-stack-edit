@@ -188,10 +188,11 @@ function textReason(string $real): ?string {
 }
 
 /**
- * Git state for a file, from a repository at or below $base only. git runs commands that the
- * repository's own config names (core.fsmonitor, filter drivers) during status, so a .git above
- * the stack (say /mnt/user/appdata/.git, which any container with appdata mounted could plant)
- * is never consulted. A repository inside the stack is as trusted as the compose file next to it.
+ * Git state for a file, from a repository at or below $base only. git status runs commands that the
+ * repository's own config names (core.fsmonitor, filter drivers), and anything that can write to
+ * the stack can plant that config, so status is not used: the file's hash, taken without filters,
+ * is compared with the committed one. A .git above the stack (say /mnt/user/appdata/.git) is never
+ * consulted.
  */
 function gitInfo(string $real, string $base): ?array {
   static $hasGit = null;
@@ -210,8 +211,17 @@ function gitInfo(string $real, string $base): ?array {
           'GIT_CONFIG_GLOBAL' => '/dev/null', 'GIT_TERMINAL_PROMPT' => '0'];
   [$c, $branch] = run(array_merge($git, ['rev-parse', '--abbrev-ref', 'HEAD']), $env);
   if ($c !== 0) return null;
-  [, $st] = run(array_merge($git, ['status', '--porcelain', '--', $real]), $env);
-  return ['root' => $root, 'branch' => trim($branch), 'dirty' => trim($st) !== ''];
+  $rel = substr($real, strlen(rtrim($root, '/')) + 1);
+  [$c, $old] = run(array_merge($git, ['rev-parse', '--verify', '--quiet', "HEAD:$rel"]), $env);
+  if ($c === 0) {
+    [$c, $new] = run(array_merge($git, ['hash-object', '--no-filters', '--', $real]), $env);
+    $dirty = $c !== 0 || trim($new) !== trim($old);
+  } else {
+    // Not committed: new work, unless the repository ignores the file.
+    [$c] = run(array_merge($git, ['check-ignore', '--quiet', '--', $real]), $env);
+    $dirty = $c !== 0;
+  }
+  return ['root' => $root, 'branch' => trim($branch), 'dirty' => $dirty];
 }
 
 /** The files a project uses, each with what the editor needs to know about it. */
