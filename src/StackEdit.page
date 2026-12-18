@@ -1,10 +1,13 @@
 Menu="Buttons:199"
 Link="nav-user"
+Cond="basename(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH)) == 'Docker' || basename(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH)) == 'Dashboard'"
 ---
+<!-- This hides the button from appearing in the header menu.  The class is the filename of the .page file -->
+<style>.StackEdit { display:none !important; }</style>
 <?php
 /* Stack Edit: adds "Edit Stack" to the container menu of every Docker Compose container.
- * A Buttons page with a Link draws no button; Unraid includes this on every page, and the
- * script only acts where the Docker menu function exists (Docker tab, Dashboard).
+ * A Buttons page with a Link draws no button. Unraid offers this to every page, and the Cond
+ * limits it to the two that have the Docker menu function (Docker tab, Dashboard).
  */
 $seRoot = '/usr/local/emhttp/plugins/stack.edit';
 $seVer = @filemtime("$seRoot/javascript/stackedit.js") ?: 0;
