@@ -2,6 +2,7 @@
 <Plugin>
   <Name>Stack Edit</Name>
   <PluginURL>https://raw.githubusercontent.com/Carltk/unraid-stack-edit/main/stack.edit.plg</PluginURL>
+  <PluginAuthor>Carltk</PluginAuthor>
   <Support>https://github.com/Carltk/unraid-stack-edit/issues</Support>
   <Project>https://github.com/Carltk/unraid-stack-edit</Project>
   <Icon>https://raw.githubusercontent.com/Carltk/unraid-stack-edit/main/docs/icon.png</Icon>
